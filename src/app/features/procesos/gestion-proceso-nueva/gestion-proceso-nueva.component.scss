@@ -525,3 +525,12 @@
 .text-danger {
   color: #dc3545;
 }
+
+
+option:disabled {
+    background-color: #d6d6d6 !important;
+    border-color: #bfbfbf !important;
+    color: #777 !important;
+    cursor: not-allowed;
+    opacity: 1;
+}

@@ -297,9 +297,9 @@ export class GestionProcesoNuevaComponent implements OnDestroy {
   ngOnInit(): void {
 
     this.esAdministrador =
-      this.permissionService.canViewAllSystemProcesses();
+    this.permissionService.canViewAllSystemProcesses();
 
-      this.configurarDependencias();
+    this.configurarDependencias();
       
     const estado = this.procesoState.snapshot;
 
@@ -322,8 +322,6 @@ export class GestionProcesoNuevaComponent implements OnDestroy {
       this.aplicarFiltrosProcesos();
 
     } else {
-
-      // Si no existen, consultar el backend
       this.cargarProcesos();
 
     }
@@ -426,6 +424,10 @@ export class GestionProcesoNuevaComponent implements OnDestroy {
   get tipoActuacionSeleccionada(): number {
     const valor = this.RegistrarActuacionForm.get('tipoActuacion')?.value;
     return valor ? Number(valor) : 0;
+  }
+
+  get tieneProcesos(): boolean {
+    return this.procesosext.length > 0;
   }
 
   getTextoLabelActuacion(): string {

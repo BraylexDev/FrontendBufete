@@ -2,17 +2,54 @@
     <div class="col-md-12">
         <app-alert></app-alert>
     </div>
-    <div class="empty-state text-center" *ngIf="users.length<=0">
-      <div class="empty-state-content">
-        <i
-          class="bi bi-person-bounding-box"
-          style="font-size: 48px; color: #ccc; margin-bottom: 16px"
-        ></i>
-        <h4>No hay usuarios</h4>
-        <p class="text-muted">No hay otros usuarios registrados en el sistema.</p>
-      </div>
+    <div class="empty-state text-center" *ngIf="loading()">
+        <div class="empty-state-content">
+        <div class="spinner-border text-primary mb-3" role="status">
+            <span class="visually-hidden">Cargando...</span>
+        </div>
+        <h4>Cargando usuarios...</h4>
+        <p class="text-muted">
+            Por favor, espera mientras consultamos los usuarios registrados.
+        </p>
+        </div>
     </div>
-    <app-card *ngIf="users.length>0" [hidHeader]="true" [options]="false" blockClass="table-border-style">
+
+    <div class="empty-state text-center" *ngIf="!loading() && errorCarga()">
+        <div class="empty-state-content">
+        <i class="bi bi-exclamation-circle"
+            style="font-size: 48px; color: #dc3545; margin-bottom: 16px">
+        </i>
+        <h4>Error al cargar los usuarios</h4>
+        <p class="text-muted">
+            No fue posible obtener el listado de usuarios.
+        </p>
+        <button class="btn btn-primary" (click)="cargarUsers()">
+            Reintentar
+        </button>
+        </div>
+    </div>
+
+    <div class="empty-state text-center"
+       *ngIf="!loading() && !errorCarga() && users.length === 0">
+
+        <div class="empty-state-content">
+        <i class="bi bi-person-bounding-box"
+            style="font-size: 48px; color: #ccc; margin-bottom: 16px">
+        </i>
+        <h4>No hay usuarios</h4>
+        <p class="text-muted">
+            No hay otros usuarios registrados en el sistema.
+        </p>
+        </div>
+    </div>
+
+
+    <app-card
+        *ngIf="!loading() && !errorCarga() && users.length > 0"
+        [hidHeader]="true"
+        [options]="false"
+        blockClass="table-border-style">
+        
         <div class="table-responsive table-outer">
             <table class="table table-styling" *ngIf="users.length > 0;" style="text-align: center; cursor: default;">
                 <thead>
@@ -32,22 +69,17 @@
                         <td>{{obtenerRol(p.rolId)}}</td>
                         <td>
                             <div class="btn-group" role="group" aria-label="Basic outlined example">
-                                <!-- <button type="button" class="btn btn-md btn-outline-primary" title="Editar"
-                                    (click)="nav(p.id)" [disabled]="p.rol.nombre === 'Administrador'">
-                                    <i class="feather icon-edit-2"></i>
-                                </button> -->
                                 <button type="button" class="btn btn-md btn-outline-primary" title="Editar"
-                                    (click)="nav(p.id)">
+                                    (click)="nav(p.id)" [disabled]="obtenerRol(p.rolId) === 'ADMIN'">
                                     <i class="feather icon-edit-2"></i>
                                 </button>
                                 <button type="button" class="btn btn-md btn-outline-danger" title="Eliminar"
-                                    (click)="asignarUserToEdit(p.id)"
+                                    (click)="asignarUserToEdit(p.id)" [disabled]="obtenerRol(p.rolId) === 'ADMIN'"
                                     data-bs-toggle="modal" data-bs-target="#exampleModal">
                                     <i class="feather icon-trash-2"></i>
                                 </button>
                             </div>
                         </td>
-                        <!-- <td>{{p.rol.id}}</td> -->
                     </tr>
                 </tbody>
             </table>

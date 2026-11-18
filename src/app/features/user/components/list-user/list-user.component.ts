@@ -21,6 +21,9 @@ import { ApiResponse } from '../../../../domain/models/apiResponse/api-response.
   styleUrl: './list-user.component.scss'
 })
 export class ListUserComponent implements OnInit {
+  loading = signal(true);
+  errorCarga = signal(false);
+
   private router = inject(Router);
 
   userAeliminar!: number;
@@ -32,8 +35,12 @@ export class ListUserComponent implements OnInit {
 
   rolMap = new Map<number, string>();
 
-  constructor(private svc: UserService, private rolsvc: RoleService, private editService: EditUserService, private alertService: AlertService, private changeDetectorRef: ChangeDetectorRef) {
-    this.cargarUsers();
+  constructor(
+    private svc: UserService, 
+    private rolsvc: RoleService, 
+    private editService: EditUserService, 
+    private alertService: AlertService, 
+    private changeDetectorRef: ChangeDetectorRef) {
   }
   
   ngOnInit(): void {
@@ -76,14 +83,24 @@ export class ListUserComponent implements OnInit {
 
 
   cargarUsers() {
+
+    this.loading.set(true);
+    this.errorCarga.set(false);
+
     this.svc.getUsers()
       .subscribe(
         {
           next: (data) => {
             this.userApiresponse = data;
-            this.users = this.userApiresponse.data;
+            this.users = data.data ?? [];
+            this.loading.set(false);
           },
-          error: err => console.error('Error fetching items', err)
+          error: (err) => {
+            console.error('Error fetching items', err);
+            this.users = [];
+            this.errorCarga.set(true);
+            this.loading.set(false);
+          }
         }
       );
   }
@@ -110,8 +127,12 @@ export class ListUserComponent implements OnInit {
     return this.rolMap.get(rolId) ?? 'Desconocido';
   }
 
-  nav(par: number | undefined = 0) {
-    this.asignarUserToEdit(par);
+  nav(id: number): void {
+    if (!id || id <= 0) {
+      this.triggerAlert('El ID del usuario no es válido.', 'danger');
+      return;
+    }
+    sessionStorage.setItem('userToEdit', id.toString());
     this.router.navigate(['/admin/editarUsuario']);
   }
 

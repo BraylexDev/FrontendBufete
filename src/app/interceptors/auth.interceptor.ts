@@ -1,7 +1,7 @@
 import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { catchError, EMPTY, throwError } from 'rxjs';
+import { catchError, throwError } from 'rxjs';
 import { AuthService } from '../domain/services/auth/auth.service';
 
 export const authInterceptor: HttpInterceptorFn = (req, next) => {
@@ -17,10 +17,14 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return next(req).pipe(
     catchError((error: HttpErrorResponse) => {
-      if (error.status === 401) {
+      // No cerrar sesión cuando se intenta iniciar sesión
+      const isLoginRequest = req.url.includes('/auth/signin');
+
+      if (error.status === 401 && !isLoginRequest) {
         authService.logout();
-        return EMPTY;
       }
+
+      // Siempre propagar el error al componente
       return throwError(() => error);
     })
   );

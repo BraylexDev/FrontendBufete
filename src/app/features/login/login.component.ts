@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import { AuthService } from '../../domain/services/auth/auth.service';
+import { finalize } from 'rxjs';
 
 @Component({
   selector: 'app-login',
@@ -34,6 +35,10 @@ export class LoginComponent {
   get password() { return this.loginForm.get('password'); }
 
   onSubmit(): void {
+    if (this.isLoading()) {
+      return;
+    }
+
     if (this.loginForm.invalid) {
       this.markFormGroupTouched();
       return;
@@ -41,23 +46,35 @@ export class LoginComponent {
 
     this.isLoading.set(true);
     this.errorMessage.set('');
+    this.mostrarMensaje = false;
 
-
-    this.authService.login(this.loginForm.value).subscribe({
-      next: (response) => {
+    this.authService.login(this.loginForm.value).pipe(
+      finalize(() => {
         this.isLoading.set(false);
+      })
+    ).subscribe({
+      next: (response) => {
       },
       error: (error) => {
-        this.isLoading.set(false);
-        this.loginForm.get("password")?.reset();
-        if (error.status === 404) {
-          this.errorMessage.set('Correo o Contraseña Incorrectos.');
+        this.loginForm.get('password')?.reset();
+        if (error.status === 401) {
+          this.errorMessage.set(
+            'Correo o contraseña incorrectos.'
+          );
+        } else if (error.status === 403) {
+          this.errorMessage.set(
+            'Tu cuenta se encuentra inactiva. Contacta con el administrador.'
+          );
         } else if (error.status === 0) {
-          this.errorMessage.set('No se pudo conectar con el servidor. Contacte a soporte técnico');
+          this.errorMessage.set(
+            'No se pudo conectar con el servidor.'
+          );
         } else {
-          this.errorMessage.set('Ha ocurrido un error inesperado. Contacte a soporte técnico');
+          this.errorMessage.set(
+            'Ha ocurrido un error inesperado. Contacta al administrador.'
+          );
         }
-        
+        this.mostrarMensaje = true;
       }
     });
   }

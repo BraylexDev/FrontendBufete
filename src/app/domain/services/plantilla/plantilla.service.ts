@@ -21,6 +21,10 @@ export class PlantillaService {
     return this.http.get<PlantillaDto[]>(`${this.baseUrl}`);
   }
 
+  eliminarPlantilla(id: number): any{
+    return this.http.delete<any>(`${this.baseUrl}/${id}`);
+  }
+
   getDownloadUrl(nodeId: string): Observable<DownloadUrlDTO> {
     return this.http.get<ApiResponse<DownloadUrlDTO>>(
       `${this.baseUrl2}/${nodeId}/downloadDoc`,

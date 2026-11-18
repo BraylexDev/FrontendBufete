@@ -139,9 +139,46 @@
               <i class="bi bi-folder-fill proceso-icon"></i>
               <div class="proceso-info" (click)="toFolder(proceso)">
                 <span class="item-name">{{ proceso.numeroProceso }}</span>
-                <span class="proceso-description">{{
-                  proceso.clienteNombre
-                }}</span>
+                <span class="proceso-description">
+                  {{
+                  proceso.clienteNombre}}
+                </span>
+                <div
+                  *ngFor="
+                    let personasProceso of proceso.mostrarTodasPersonas
+                      ? proceso.personas
+                      : proceso.personas.slice(0, 2)
+                  "
+                >
+                  <span class="proceso-description">
+                    {{ personasProceso.nombres }}
+                    {{ personasProceso.apellidos }}
+                  </span>
+                  -
+                  <span class="proceso-description2">
+                    N° Doc: {{ personasProceso.numeroDocumento }}
+                  </span>
+                </div>
+
+                <!-- Botón para mostrar más -->
+                <div *ngIf="proceso.personas.length > 2">
+                  <span
+                    class="mostrar-mas-personas"
+                    (click)="
+                      proceso.mostrarTodasPersonas =
+                        !proceso.mostrarTodasPersonas;
+                        $event.stopPropagation()
+                    "
+                  >
+                    {{
+                      proceso.mostrarTodasPersonas
+                        ? "Ver menos"
+                        : "Ver " +
+                          (proceso.personas.length - 2) +
+                          " personas más"
+                    }}
+                  </span>
+                </div>
               </div>
             </div>
 
@@ -208,6 +245,7 @@
                     <i class="bi bi-file-text-fill expediente-icon"></i>
                     <span class="item-name">{{ expediente.nombre }}</span>
                   </div>
+                  
 
                   <!-- Acciones del expediente -->
                   <div class="item-actions">
@@ -442,6 +480,7 @@
             <option
               *ngFor="let item of opcionesAsuntoNuevo"
               [value]="item.value"
+              [disabled]="!tieneProcesos && item.value !== 'ETAPA_CONOCIMIENTO'"
             >
               {{ item.label }}
             </option>
@@ -1176,12 +1215,12 @@
               [items]="expedientes$ | async"
               bindLabel="numeroProceso"
               bindValue="id"
-              placeholder="Escribe el número de proceso o abogado..."
+              placeholder="Escribe el número de proceso o el nombre del abogado..."
               [(ngModel)]="expedienteSeleccionadoId"
               (search)="onBuscarExpediente($event)"
               [searchFn]="customSearchFn"
               [loading]="cargando"
-              loadingText="Buscando expedientes en el servidor..."
+              loadingText="Buscando expedientes..."
               notFoundText="No se encontraron coincidencias"
               [searchable]="true"
               [clearable]="true"
@@ -1997,7 +2036,7 @@
               *ngIf="tipoProcedimientoSeleccionado && procesosDetallesProcedimiento.length === 0">
             <small class="text-muted">
               <i class="feather icon-info"></i>
-              No tiene procesos registrados para este tipo de procedimiento.
+              No existen procesos registrados para este tipo de procedimiento.
             </small>
           </div>
         <div
@@ -2103,6 +2142,14 @@
             >
               Registrar Actuación
             </button>
+
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              (click)="cerrarModal()"
+            >
+              Cancelar
+            </button>
           </div>
         </div>
       </form>
@@ -2114,7 +2161,7 @@
     </div>
   </div>
 
-  <div class="modal-footer">
+  <!-- <div class="modal-footer">
     <button
       type="button"
       class="btn btn-outline-secondary"
@@ -2122,11 +2169,10 @@
     >
       Cancelar
     </button>
-  </div>
+  </div> -->
 </ng-template>
 
 <!-- Modal -->
-
 <div
   class="modal fade"
   id="exampleModalProceso"

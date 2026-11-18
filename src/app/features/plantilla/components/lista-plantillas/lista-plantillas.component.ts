@@ -58,7 +58,20 @@ export class ListaPlantillasComponent {
         next: (data) => {
           this.plantillas = data;
         },
-        error: err => console.error('Error fetching items', err)
+        error: err => 
+          console.error('Error fetching items', err)
+      });
+  }
+
+  eliminarPlantilla(id: number): void {
+    this.plantillaService.eliminarPlantilla(id)
+      .subscribe({
+        next: () => {
+          this.cargarPlantillas();
+        },
+        error: () => { 
+          
+        }
       });
   }
 

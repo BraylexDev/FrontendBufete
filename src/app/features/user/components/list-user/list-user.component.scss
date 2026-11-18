@@ -1,3 +1,11 @@
 .table-outer {
     overflow-x: auto;
 }
+
+button:disabled {
+    background-color: #d6d6d6 !important;
+    border-color: #bfbfbf !important;
+    color: #777 !important;
+    cursor: not-allowed;
+    opacity: 1;
+}

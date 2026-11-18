@@ -115,7 +115,7 @@ export class NodeService {
    */
   uploadFileSentencia(
     file: File,
-    procesoId: string,
+    procesoId: string | number | null,
     tipoDocumento: string,
     tipoSentencia: string,
     nombre?: string,
@@ -124,7 +124,9 @@ export class NodeService {
 
     const formData = new FormData();
     formData.append('file', file);
-    formData.append('procesoId', procesoId);
+    if (procesoId !== null && procesoId !== undefined && String(procesoId).trim() !== '') {
+      formData.append('procesoId', String(procesoId));
+    }
     
     if (description) {
       formData.append('description', description);

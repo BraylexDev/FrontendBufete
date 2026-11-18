@@ -1,131 +1,173 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { RouterModule } from '@angular/router';
+import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
+import { finalize } from 'rxjs';
+import { ApiResponse } from '../../../../domain/models/apiResponse/api-response.model';
+import { Role } from '../../../../domain/models/role.model';
+import {
+  ChangePasswordRequest,
+  EditUsuario,
+  UpdateUsuarioRequest,
+} from '../../../../domain/models/usuario.model';
+import { RoleService } from '../../../../domain/services/role/role.service';
+import { UserService } from '../../../../domain/services/user/user.service';
+import { AlertService, AlertType } from '../../../shared/alert/service/alert.service';
 import { CardComponent } from '../../../shared/components/card/card.component';
 import { SharedModule } from '../../../shared/shared.module';
-import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap';
-import { AbstractControl, FormBuilder, FormGroup, Validators } from '@angular/forms';
-import { UserService } from '../../../../domain/services/user/user.service';
-import { RoleService } from '../../../../domain/services/role/role.service';
-import { Role } from '../../../../domain/models/role.model';
-import { User } from '../../../../domain/models/user.model';
 import { EditUserService } from './service/edit-user.service';
-import { RouterModule } from '@angular/router';
-import { AlertService, AlertType } from '../../../shared/alert/service/alert.service';
-import { Observable } from 'rxjs';
-import { ApiResponse } from '../../../../domain/models/apiResponse/api-response.model';
-import { EditUsuario, Usuario } from '../../../../domain/models/usuario.model';
+
 @Component({
   selector: 'app-edit-user',
   imports: [CardComponent, SharedModule, NgbDropdownModule, RouterModule],
   templateUrl: './edit-user.component.html',
-  styleUrl: './edit-user.component.scss'
+  styleUrl: './edit-user.component.scss',
 })
-export class EditUserComponent {
-
-  userApiresponse!:  ApiResponse<EditUsuario>;
-
-  userToEdit: User = {} as User;
-  paramEdit: number;
-
+export class EditUserComponent implements OnInit, OnDestroy {
+  userApiresponse!: ApiResponse<EditUsuario>;
+  paramEdit!: number;
   form: FormGroup;
+  passwordForm: FormGroup;
   roles: Role[] = [];
   users!: EditUsuario;
-  rolMap = new Map<number, string>();
-
-  myData$!: Observable<User>;
   showPassword = false;
+  savingBasicInfo = false;
+  changingPassword = false;
 
-  constructor(private svc: UserService, private fb: FormBuilder, private rolsvc: RoleService, private editService: EditUserService, private alertService: AlertService) {
-
-    this.paramEdit = this.editService.userToEdit;
+  constructor(
+    private svc: UserService,
+    private fb: FormBuilder,
+    private rolsvc: RoleService,
+    private alertService: AlertService,
+  ) {
 
     this.form = this.fb.group({
-      nombre: ['', Validators.required],
-      apellido: ['', Validators.required],
-      email: ['', Validators.required],
-      contrasena: ['', Validators.required],
+      nombre: ['', [Validators.required, Validators.maxLength(100)]],
+      apellido: ['', [Validators.required, Validators.maxLength(100)]],
+      email: ['', [Validators.required, Validators.email, Validators.maxLength(200)]],
       rol_id: ['', Validators.required],
-      confirmContrasena: ['', Validators.required],
-    },
-    { validators: this.passwordMatchValidator }
-    );
+    });
 
+    this.passwordForm = this.fb.group(
+      {
+        oldPassword: [''],
+        newPassword: ['', [Validators.required, Validators.minLength(8)]],
+        confirmNewPassword: ['', Validators.required],
+      },
+      { validators: this.passwordMatchValidator },
+    );
+  }
+
+  ngOnInit(): void {
+    const id = sessionStorage.getItem('userToEdit');
+    if (!id || !/^[1-9]\d*$/.test(id)) {
+      sessionStorage.removeItem('userToEdit');
+      this.triggerAlert(
+        'No se encontró un usuario válido para editar.',
+        'danger'
+      );
+      return;
+    }
+
+    this.paramEdit = Number(id);
     this.rolsvc.listarRoles().subscribe({
-      next: data => {
+      next: (data) => {
         this.roles = data;
-        this.rolMap = new Map(data.map(r => [r.id, r.nombre]));
+      },
+      error: () => this.triggerAlert(
+        'No fue posible cargar los tipos de usuario.',
+        'danger'
+      ),
+    });
+
+    // Cargar información del usuario
+    this.cargarUsuario();
+
+  }
+
+  ngOnDestroy(): void {
+    this.limpiarUsuarioEnEdicion();
+  }
+
+  cargarUsuario(): void {
+    this.svc.getUsuarioById(this.paramEdit).subscribe({
+      next: (response) => {
+        this.userApiresponse = response;
+        this.users = response.data;
+        this.form.patchValue({
+          nombre: this.users.nombre,
+          apellido: this.users.apellido,
+          email: this.users.email,
+          rol_id: this.users.rolId,
+        });
+      },
+      error: () => {
+        this.triggerAlert(
+          'No fue posible cargar los datos del usuario.',
+          'danger'
+        );
       }
     });
-    this.svc.getUsuarioById(this.paramEdit)
-      .subscribe(
-        {
-          next: (data) => {
-            this.userApiresponse = data;
-            this.users = this.userApiresponse.data;
-            this.form = this.fb.group({
-              nombre: [this.users.nombre, Validators.required],
-              apellido: [this.users.apellido, Validators.required],
-              email: [this.users.email, Validators.required],
-              contrasena: ['', Validators.required],
-              confirmContrasena: ['', Validators.required],
-              rol_id: [this.users.rolId, Validators.required],
-            });
-          }
-        }
-      );
-      /* this.myData$ = this.svc.getUserID(this.paramEdit); */
-      this.svc.getUserID(this.paramEdit);
-      
-      /* (
-        {
-          next: data => {
-            this.form = this.fb.group({
-              nombre: [data.nombre, Validators.required],
-              apellido: [data.apellido, Validators.required],
-              email: [data.email, Validators.required],
-              contrasena: [data.contrasena, Validators.required],
-              rol_id: [data.rol_id, Validators.required],
-            });
-          }
-        }
-      ); */
   }
 
-  editUser() {
-    const { nombre, apellido, email, contrasena, rol_id } = this.form.value;
-    const nuevoRol = this.roles.find(obj => obj.id === Number.parseInt(rol_id)) as Role;
-    /* console.log(rols); */
-    /* const newUser: User = { id: this.userToEdit.id, nombre: nombre, identificacion: '', apellido: apellido, email: email, contrasena: contrasena, rolId: rol_id } */
-    this.form.reset({ nombre: '', apellido: '', email: '', contrasena: '', rol_id: '' });
-    this.actualizarUser();
-
-    this.triggerAlert('Actualización Exitosa', 'success');
+  limpiarUsuarioEnEdicion(): void {
+    sessionStorage.removeItem('userToEdit');
   }
 
-  /* actualizarUser(){
-    const { nombre, apellido, email, contrasena, rol_id } = this.form.value;
-    this.svc.actualizar(this.paramEdit, nombre, apellido, email, contrasena, rol_id)
-      .subscribe(
-          () => {
-            this.triggerAlert('Actualización Exitosa', 'success');
-            this.form.reset({ nombre: '', apellido: '', email: '', contrasena: '', rol_id: '' });
-          }
-      );
-  } */
-  actualizarUser() {
-    const { nombre, apellido, email, contrasena, rol_id } = this.form.value;
-    const newUser: User = {identificacion: "0",  nombre: nombre, apellido: apellido, email: email, contrasena: contrasena, rolId: Number.parseInt(rol_id) }
-    this.svc.updateUsuario( this.paramEdit, newUser )
-      .subscribe(
-        (response) => {
-          this.triggerAlert('Actualización Exitosa', 'success');
-          this.form.reset({ nombre: '', apellido: '', email: '', contrasena: '', rol_id: '' });
+  
+
+  actualizarUser(): void {
+    if (this.form.invalid || this.savingBasicInfo) {
+      this.form.markAllAsTouched();
+      return;
+    }
+
+    const request: UpdateUsuarioRequest = {
+      nombre: this.form.value.nombre,
+      apellido: this.form.value.apellido,
+      email: this.form.value.email,
+      rolId: Number(this.form.value.rol_id),
+    };
+
+    this.savingBasicInfo = true;
+    this.svc.updateUsuario(this.paramEdit, request)
+      .pipe(finalize(() => (this.savingBasicInfo = false)))
+      .subscribe({
+        next: () => {
+          this.triggerAlert(
+            'Datos del usuario actualizados exitosamente.',
+            'success'
+          );
+          this.limpiarUsuarioEnEdicion();
+        },
+        error: () => {
+          this.triggerAlert(
+            'No fue posible actualizar los datos del usuario.',
+            'danger'
+          );
         }
-      );
+      });
   }
 
-  isFieldInvalidPassword(fieldName: string): boolean {
-    const field = this.form.get(fieldName);
-    return !!(field && field.invalid && (field.dirty || field.touched));
+  cambiarContrasena(): void {
+    if (this.passwordForm.invalid || this.changingPassword) {
+      this.passwordForm.markAllAsTouched();
+      return;
+    }
+
+    const { oldPassword, newPassword } = this.passwordForm.value;
+    const request: ChangePasswordRequest = { oldPassword, newPassword };
+
+    this.changingPassword = true;
+    this.svc.changePassword(this.paramEdit, request)
+      .pipe(finalize(() => (this.changingPassword = false)))
+      .subscribe({
+        next: () => {
+          this.triggerAlert('Contraseña cambiada exitosamente.', 'success');
+          this.passwordForm.reset();
+        },
+        error: () => this.triggerAlert('No fue posible cambiar la contraseña. Verifica tu contraseña actual.', 'danger'),
+      });
   }
 
   isFieldInvalid(fieldName: string): boolean {
@@ -133,36 +175,32 @@ export class EditUserComponent {
     return !!(field && field.invalid && (field.dirty || field.touched));
   }
 
-  passwordMatchValidator(
-    control: AbstractControl,
-  ): { [key: string]: boolean } | null {
-    const password = control.get('contrasena');
-    const confirmPassword = control.get('confirmContrasena');
+  isPasswordFieldInvalid(fieldName: string): boolean {
+    const field = this.passwordForm.get(fieldName);
+    return !!(field && field.invalid && (field.dirty || field.touched));
+  }
 
-    if (!password || !confirmPassword) return null;
+  passwordMatchValidator(control: AbstractControl): { [key: string]: boolean } | null {
+    const password = control.get('newPassword');
+    const confirmPassword = control.get('confirmNewPassword');
 
-    if (password.value && confirmPassword.value) {
-      return password.value === confirmPassword.value
-        ? null
-        : { passwordMismatch: true };
+    if (!password || !confirmPassword || !confirmPassword.value) {
+      return null;
     }
 
-    return null;
+    return password.value === confirmPassword.value ? null : { passwordMismatch: true };
   }
 
   get passwordMismatch(): boolean {
-    return (
-      (this.form.hasError('passwordMismatch') &&
-        this.form.get('confirmContrasena')?.touched) ||
-      false
-    );
+    return this.passwordForm.hasError('passwordMismatch')
+      && !!this.passwordForm.get('confirmNewPassword')?.touched;
   }
 
   togglePassword(): void {
     this.showPassword = !this.showPassword;
   }
 
-  triggerAlert(message: string, type: AlertType) {
+  triggerAlert(message: string, type: AlertType): void {
     this.alertService.showAlert(message, type);
   }
 }

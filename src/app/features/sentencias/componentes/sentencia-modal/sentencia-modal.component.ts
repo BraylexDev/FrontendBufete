@@ -64,7 +64,7 @@ export class SentenciaModalComponent implements OnInit {
       nombre: ['', Validators.required],
       tipoDocumento: [''],
       description: [''],
-      procesoId: ['', Validators.required],
+      procesoId: [''],
     });
 
     this.esAdministrador = this.permissionService.canViewAllSystemProcesses();
@@ -72,10 +72,39 @@ export class SentenciaModalComponent implements OnInit {
   }
 
   ngOnInit(): void {
-    // Cargar procesos
-    /* this.procesos = this.expedientes; */
-    
+    if (this.tipoSentencia === 'CONTABLE') {
+      this.form.get('tipoDocumento')?.setValidators([Validators.required]);
+      this.form.get('tipoDocumento')?.updateValueAndValidity({ emitEvent: false });
+    }
+    this.actualizarValidacionProceso(this.form.get('tipoDocumento')?.value);
+    this.form.get('tipoDocumento')?.valueChanges.subscribe(tipo => {
+      this.actualizarValidacionProceso(tipo);
+    });
     this.inicializarBuscadorAsincrono();
+  }
+
+  private esContrato(tipo: string | null | undefined): boolean {
+    return (tipo || '').trim().toLowerCase() === 'contrato de prestación de servicios';
+  }
+
+  get requiereProceso(): boolean {
+    return this.tipoSentencia !== 'CONTABLE' || this.esContrato(this.form.get('tipoDocumento')?.value);
+  }
+
+  private actualizarValidacionProceso(tipo: string | null | undefined): void {
+    const control = this.form.get('procesoId');
+    if (!control) return;
+    if (this.tipoSentencia !== 'CONTABLE' || this.esContrato(tipo)) {
+      control.setValidators([Validators.required]);
+    } else {
+      control.clearValidators();
+      control.setValue('', { emitEvent: false });
+      this.procesoSeleccionado = '';
+      this.expedienteSeleccionado = '';
+      this.expedienteSeleccionadoId = undefined;
+      this.expedientes = [];
+    }
+    control.updateValueAndValidity({ emitEvent: false });
   }
 
   private inicializarBuscadorAsincrono() {
@@ -199,19 +228,20 @@ export class SentenciaModalComponent implements OnInit {
 
   saveEvent(): void {
     if (this.form.invalid) {
+      this.form.markAllAsTouched();
       alert('Por favor complete todos los campos requeridos');
       return;
     }
-
 
     // Subir el archivo
     if (this.selectedFile) {
 
       const { nombre, tipoDocumento, description, procesoId } = this.form.value;
       
+      const procesoRequerido = this.tipoSentencia !== 'CONTABLE' || this.esContrato(tipoDocumento);
       this.nodeService.uploadFileSentencia(
         this.selectedFile,
-        procesoId,
+        procesoRequerido ? procesoId : null,
         tipoDocumento,
         this.tipoSentencia,
         nombre,
@@ -238,7 +268,7 @@ export class SentenciaModalComponent implements OnInit {
   private validarFormulario(): boolean {
     return !!(
       this.formData.nombre.trim() &&
-      this.formData.procesoId &&
+      (!this.requiereProceso || this.formData.procesoId) &&
       this.selectedFile
     );
   }

@@ -7,258 +7,91 @@
       <h5>Información</h5>
       <hr />
       <div class="row">
-        <!--
-        <div class="col-md-6">
-          <form [formGroup]="form" action="javascript:">
-            <div class="form-group">
-              <label>*Nombre</label>
-              <input
-                type="text"
-                formControlName="nombre"
-                class="form-control"
-                placeholder="Nombre"
-              />
-              <div
-                *ngIf="
-                  form.get('nombre')!.hasError('required') &&
-                  form.get('nombre')!.touched
-                "
-                style="color: red"
-              >
-                El nombre es requerido.
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="exampleInputEmail1">*Correo</label>
-              <input
-                type="email"
-                formControlName="email"
-                class="form-control"
-                id="exampleInputEmail1"
-                aria-describedby="emailHelp"
-                placeholder="Correo"
-              />
-              <div
-                *ngIf="
-                  form.get('email')!.hasError('required') &&
-                  form.get('email')!.touched
-                "
-                style="color: red"
-              >
-                El email es requerido.
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="exampleInputPassword1">*Contraseña</label>
-              <input
-                type="text"
-                formControlName="contrasena"
-                class="form-control key"
-                autocomplete="off"
-                id="exampleInputPassword1"
-                placeholder="Contraseña"
-              />
-              <div
-                *ngIf="
-                  form.get('contrasena')!.hasError('required') &&
-                  form.get('contrasena')!.touched
-                "
-                style="color: red"
-              >
-                Contraseña requerida.
-              </div>
-            </div>
-          </form>
-        </div>
-        <div class="col-md-6">
-          <form [formGroup]="form" action="javascript:">
-            <div class="form-group">
-              <label>*Apellido</label>
-              <input
-                type="text"
-                formControlName="apellido"
-                class="form-control"
-                placeholder="Apellido"
-              />
-              <div
-                *ngIf="
-                  form.get('apellido')!.hasError('required') &&
-                  form.get('apellido')!.touched
-                "
-                style="color: red"
-              >
-                El apellido es requerido.
-              </div>
-            </div>
-            <div class="form-group">
-              <label for="exampleFormControlSelect1">*Tipo Usuario</label>
-              <select
-                formControlName="rol_id"
-                class="form-control"
-                id="exampleFormControlSelect1"
-              >
-                <option value="" selected disabled hidden>
-                  Seleccione el tipo de usuario
-                </option>
-                <option *ngFor="let p of roles" [value]="p.id">
-                  {{ p.nombre }}
-                </option>
-              </select>
-              <div
-                *ngIf="
-                  form.get('rol_id')!.hasError('required') &&
-                  form.get('rol_id')!.touched
-                "
-                style="color: red"
-              >
-                Tipo de usuario requerido.
-              </div>
-            </div>
-          </form>
-        </div>
-        -->
-
-        <form [formGroup]="form">
+        <form [formGroup]="form" (ngSubmit)="actualizarUser()">
           <div class="border rounded p-3 bg-light">
             <div class="d-flex flex-column gap-3">
               <div class="d-flex flex-column gap-3">
                 <div class="card-body">
                   <div class="row g-3">
-                    <!-- NOMBRE -->
                     <div class="col-md-6">
-                      <label class="form-label"> Nombre * </label>
+                      <label for="nombre" class="form-label">Nombre *</label>
                       <input
+                        id="nombre"
                         type="text"
                         class="form-control"
                         formControlName="nombre"
                         [class.is-invalid]="isFieldInvalid('nombre')"
                       />
-                      <div
-                        *ngIf="
-                          form.get('nombre')!.hasError('required') &&
-                          form.get('nombre')!.touched
-                        "
-                        style="color: red"
-                      >
+                      <div class="invalid-feedback" *ngIf="isFieldInvalid('nombre')">
                         El nombre es requerido.
                       </div>
                     </div>
 
-                    <!-- APELLIDOS -->
                     <div class="col-md-6">
-                      <label class="form-label"> Apellido * </label>
-
+                      <label for="apellido" class="form-label">Apellido *</label>
                       <input
+                        id="apellido"
                         type="text"
                         class="form-control"
                         formControlName="apellido"
                         [class.is-invalid]="isFieldInvalid('apellido')"
                       />
-                      <div
-                        *ngIf="
-                          form.get('apellido')!.hasError('required') &&
-                          form.get('apellido')!.touched
-                        "
-                        style="color: red"
-                      >
+                      <div class="invalid-feedback" *ngIf="isFieldInvalid('apellido')">
                         El apellido es requerido.
                       </div>
                     </div>
-                    <!-- EMAIL -->
-                    <div class="col-md-6">
-                      <label class="form-label"
-                        ><i class="bi i-envelope me-2"></i>Correo electrónico
-                        *</label
-                      >
 
+                    <div class="col-md-6">
+                      <label for="email" class="form-label">Correo electrónico *</label>
                       <input
+                        id="email"
                         type="email"
                         class="form-control"
                         formControlName="email"
                         [class.is-invalid]="isFieldInvalid('email')"
-                        id="email"
-                        aria-describedby="emailHelp"
-                        pattern="[a-zA-Z0-9._%+\-]+@[a-zA-Z0-9.\-]+\.[a-zA-Z]{2,}"
-                        placeholder="ejemplo@correo.com"
+                        placeholder=""
                       />
-                      <div
-                        *ngIf="
-                          (form.get('email')!.hasError('required') ||
-                            isFieldInvalid('email')) &&
-                          form.get('email')!.touched
-                        "
-                        style="color: red"
-                      >
-                        El email es invalido.
+                      <div class="invalid-feedback" *ngIf="isFieldInvalid('email')">
+                        Ingrese un correo válido.
                       </div>
                     </div>
-                    <!-- TIPO USUARIO -->
-                    <div class="col-md-6">
-                      <label class="form-label"> Tipo de Usuario * </label>
 
-                      <select class="form-select" formControlName="rol_id">
-                        <option value="" selected disabled hidden>
-                          Seleccione el tipo de usuario
-                        </option>
+                    <div class="col-md-6">
+                      <label for="rol_id" class="form-label">Tipo de usuario *</label>
+                      <select
+                        id="rol_id"
+                        class="form-select"
+                        formControlName="rol_id"
+                        [class.is-invalid]="isFieldInvalid('rol_id')"
+                      >
+                        <option value="" disabled>Seleccione el tipo de usuario</option>
                         <option *ngFor="let p of roles" [value]="p.id">
                           {{ p.nombre }}
                         </option>
                       </select>
-                      <div
-                        *ngIf="
-                          form.get('rol_id')!.hasError('required') &&
-                          form.get('rol_id')!.touched
-                        "
-                        style="color: red"
-                      >
-                        Tipo de usuario requerido.
-                      </div>
-                    </div>
-                    <div class="col-md-6">
-                      <label for="contrasena" class="form-label"
-                        >Contraseña *</label
-                      >
-                      <div class="input-group">
-                        <input
-                          [type]="showPassword ? 'text' : 'password'"
-                          class="form-control"
-                          [class.is-invalid]="
-                            isFieldInvalidPassword('contrasena')
-                          "
-                          id="newPassword"
-                          formControlName="contrasena"
-                          placeholder=""
-                        />
-                        <button
-                          class="btn btn-outline-secondary"
-                          type="button"
-                          (click)="togglePassword()"
-                        >
-                          <i
-                            [class]="
-                              showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'
-                            "
-                          ></i>
-                        </button>
+                      <div class="invalid-feedback" *ngIf="isFieldInvalid('rol_id')">
+                        El tipo de usuario es requerido.
                       </div>
                     </div>
 
-                    <div class="col-md-6">
-                      <label for="confirmContrasena" class="form-label"
-                        >Confirmar Contraseña</label
+                    <div class="col-12 d-flex justify-content-end gap-2 mt-4">
+                      <button
+                        type="button"
+                        class="btn btn-outline-secondary"
+                        [routerLink]="['/admin/listaUsuarios']"
+                        [disabled]="savingBasicInfo"
                       >
-                      <input
-                        type="password"
-                        class="form-control"
-                        [class.is-invalid]="passwordMismatch"
-                        id="confirmContrasena"
-                        formControlName="confirmContrasena"
-                        placeholder=" "
-                      />
-                      <div class="invalid-feedback" *ngIf="passwordMismatch">
-                        Las contraseñas no coinciden.
-                      </div>
-                    </div>
+                        Volver
+                      </button>
+
+                      <button
+                        type="submit"
+                        class="btn btn-primary"
+                        [disabled]="form.invalid || savingBasicInfo"
+                      >
+                        {{ savingBasicInfo ? "Guardando..." : "Guardar datos" }}
+                      </button>
+                    </div>                  
                   </div>
                 </div>
               </div>
@@ -266,33 +99,109 @@
           </div>
         </form>
       </div>
-      <div class="col-md-12 d-flex">
-        <div class="col-md-6">
-          <label class="" style="color: gray" *ngIf="form.invalid"
-            >Campos obligatorios (*)</label
-          >
-        </div>
-        
-      </div>
-      <div class="d-flex justify-content-end">
+
+      <!-- <section class="border rounded p-3">
+        <h6>Cambio de contraseña</h6>
+        <p class="text-muted">
+          Para cambiar la contraseña, ingresa la contraseña actual y una nueva
+          de al menos 8 caracteres.
+        </p>
+
+        <form [formGroup]="passwordForm" (ngSubmit)="cambiarContrasena()">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="oldPassword" class="form-label">Contraseña actual *</label>
+              <input
+                id="oldPassword"
+                type="password"
+                class="form-control"
+                formControlName="oldPassword"
+                [class.is-invalid]="isPasswordFieldInvalid('oldPassword')"
+                autocomplete="current-password"
+              />
+              <div
+                class="invalid-feedback"
+                *ngIf="isPasswordFieldInvalid('oldPassword')"
+              >
+                La contraseña actual es obligatoria.
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="newPassword" class="form-label">Nueva contraseña *</label>
+              <div class="input-group">
+                <input
+                  id="newPassword"
+                  [type]="showPassword ? 'text' : 'password'"
+                  class="form-control"
+                  formControlName="newPassword"
+                  [class.is-invalid]="isPasswordFieldInvalid('newPassword')"
+                  autocomplete="new-password"
+                />
+                <button
+                  class="btn btn-outline-secondary"
+                  type="button"
+                  (click)="togglePassword()"
+                  [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'"
+                >
+                  <i [class]="showPassword ? 'bi bi-eye-slash' : 'bi bi-eye'"></i>
+                </button>
+                <div
+                  class="invalid-feedback"
+                  *ngIf="isPasswordFieldInvalid('newPassword')"
+                >
+                  La nueva contraseña debe tener al menos 8 caracteres.
+                </div>
+              </div>
+            </div>
+
+            <div class="col-md-6">
+              <label for="confirmNewPassword" class="form-label">
+                Confirmar nueva contraseña *
+              </label>
+              <input
+                id="confirmNewPassword"
+                type="password"
+                class="form-control"
+                formControlName="confirmNewPassword"
+                [class.is-invalid]="
+                  isPasswordFieldInvalid('confirmNewPassword') || passwordMismatch
+                "
+                autocomplete="new-password"
+              />
+              <div
+                class="invalid-feedback"
+                *ngIf="isPasswordFieldInvalid('confirmNewPassword') && !passwordMismatch"
+              >
+                Confirma la nueva contraseña.
+              </div>
+              <div class="invalid-feedback" *ngIf="passwordMismatch">
+                Las contraseñas no coinciden.
+              </div>
+            </div>
+
+            <div class="col-12 d-flex justify-content-end">
+              <button
+                type="submit"
+                class="btn btn-primary"
+                [disabled]="passwordForm.invalid || changingPassword"
+              >
+                {{ changingPassword ? "Cambiando..." : "Cambiar contraseña" }}
+              </button>
+            </div>
+          </div>
+        </form>
+      </section> -->
+
+      <!-- <div class="d-flex justify-content-end mt-4">
         <button
-          style="margin-right: 50px"
           type="button"
           class="btn btn-secondary"
           [routerLink]="['/admin/listaUsuarios']"
         >
-          Cancelar
+          Volver
         </button>
-        <button
-          type="button"
-          class="btn btn-primary"
-          [routerLink]="['/admin/listaUsuarios']"
-          (click)="actualizarUser()"
-          [disabled]="form.invalid"
-        >
-          Confirmar
-        </button>
-      </div>
+      </div> -->
     </app-card>
   </div>
 </div>

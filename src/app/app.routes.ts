@@ -64,9 +64,6 @@ export const routes: Routes = [
                 canActivate: [authGuard],
                 data: { roles: ['ADMIN'] }
             },
-            {
-                path: 'editarUsuario', component: EditUserComponent
-            },
             { path: 'listaUsuarios', component: ListUserComponent, canActivate: [authGuard] },
             { path: 'agenda', component: AgendaComponent, canActivate: [authGuard] },
             { path: 'listaPlantilla', component: ListaPlantillasComponent, canActivate: [authGuard] },

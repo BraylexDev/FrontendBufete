@@ -145,14 +145,14 @@
                 
                 <div class="proceso-info">
                   <i class="bi bi-folder-fill proceso-icon"></i>
-                  <span class="item-name">{{ proceso.procesoNunc }}</span>
+                  <span class="item-name">{{ proceso.procesoNunc || "Documento sin proceso" }}</span>
                 </div>
                 <div class="proceso-info">
                   <span class="item-name">{{ proceso.nombre }}</span>
                 </div>
                 <div class="proceso-info">
                   <span class="item-name">{{
-                    proceso.clienteNumeroDocumento
+                    proceso.clienteNumeroDocumento || "No aplica"
                   }}</span>
                 </div>
                 <div class="proceso-info">
