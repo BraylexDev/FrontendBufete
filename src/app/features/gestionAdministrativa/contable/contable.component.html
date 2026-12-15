@@ -1,232 +1,102 @@
-<p style="text-align: center">
-  Esta pantalla permite realizar la gestión de documentos contables
-</p>
-<hr />
-
-<form>
-  <div class="mb-3 row">
-    <!-- Botón para limpiar filtros -->
-    <div
-      class="col-xs-3 col-sm-auto"
-      *ngIf="categoriaSeleccionada || filtroBusqueda"
-    >
-      <button
-        type="button"
-        class="btn btn-outline-secondary"
-        title="Limpiar filtros"
-        (click)="limpiarFiltros()"
-      >
-        <i class="feather icon-x"></i> Limpiar
-      </button>
+<section class="container-fluid py-3">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h3 class="mb-1">Gestión Contable</h3>
+      <p class="text-muted mb-0">Consulta y administra los documentos contables.</p>
     </div>
+    <button type="button" class="btn btn-primary" (click)="abrirRegistro()"><i class="bi bi-plus-lg me-2"></i>Registrar
+      documento</button>
   </div>
 
-  <div class="mb-3 row">
-    <div class="col-sm-8">
-      <div class="input-group w-50">
-        <span class="input-group-text" id="icon-search">
-          <i class="bi bi-search"></i>
-        </span>
-        <input
-          type="search"
-          class="form-control"
-          placeholder="Buscar..."
-          aria-label="Buscar"
-          aria-describedby="icon-search"
-          [(ngModel)]="filtroBusqueda"
-          name="filtroBusqueda"
-          (ngModelChange)="aplicarFiltro()"
-        />
+  @if (mensaje) { <div class="alert alert-success alert-dismissible" role="alert">{{ mensaje }}<button type="button"
+      class="btn-close" aria-label="Cerrar" (click)="mensaje = null"></button></div> }
+  @if (error) { <div class="alert alert-danger alert-dismissible" role="alert">{{ error }}<button type="button"
+      class="btn-close" aria-label="Cerrar" (click)="error = null"></button></div> }
+
+  <div class="card border-0 shadow-sm mb-3">
+    <div class="card-body">
+      <div class="row g-3 align-items-end">
+        <div class="col-12 col-md-12"><label class="form-label" for="buscarDocumento">Buscar por nombre</label>
+          <div class="input-group" col-4><span class="input-group-text"><i class="bi bi-search"></i></span><input
+              id="buscarDocumento" class="form-control" [(ngModel)]="filtroBusqueda" name="filtroBusqueda"
+              placeholder="" (keyup.enter)="aplicarFiltros()"></div>
+        </div>
+        <div class="col-12 col-md-4"><label class="form-label" for="tipoDocumento">Tipo de documento</label><select
+            id="tipoDocumento" class="form-select" [(ngModel)]="tipoDocumento" name="tipoDocumento">
+            <option value="">Todos los tipos</option>@for (tipo of tiposDocumento; track tipo) { <option [value]="tipo">
+              {{ tipo }}</option> }
+          </select></div>
+        <div class="col-6 col-md-2"><label class="form-label" for="desde">Desde</label><input id="desde" type="date"
+            class="form-control" [(ngModel)]="desde" name="desde"></div>
+        <div class="col-6 col-md-2"><label class="form-label" for="hasta">Hasta</label><input id="hasta" type="date"
+            class="form-control" [(ngModel)]="hasta" name="hasta"></div>
+        @if (esAdministrador) { <div class="col-12 col-md-4"><label class="form-label" for="abogado">Abogado
+            responsable</label><select id="abogado" class="form-select" [(ngModel)]="abogadoId" name="abogado">
+            <option [ngValue]="null">Todos los abogados</option>@for (abogado of abogados; track abogado.id) { <option
+              [ngValue]="abogado.id">{{ abogado.nombre }} {{ abogado.apellido || '' }}</option> }
+          </select></div> }
+        <div class="col-12 d-flex justify-content-end gap-2"><button class="btn btn-outline-secondary" type="button"
+            (click)="limpiarFiltros()"><i class="bi bi-eraser me-1"></i>Limpiar</button><button class="btn btn-primary"
+            type="button" (click)="aplicarFiltros()"><i class="bi bi-funnel me-1"></i>Filtrar</button></div>
       </div>
     </div>
-
-    <div class="col-sm-4" style="display: flex; justify-content: end">
-      <button
-        type="button"
-        class="btn btn-outline-primary"
-        style="display: flex; justify-content: center; align-items: center"
-        (click)="openModal()"
-      >
-        <i
-          class="feather icon-plus-circle"
-          style="font-size: 20px; padding-right: 8px"
-        ></i>
-        Crear Documento Contable
-      </button>
-    </div>
   </div>
-</form>
 
-<div class="container">
-  <!-- Lista jerárquica agrupada por usuario (para usuarios con permisos) -->
-  <div
-    *ngIf="!cargando && contablesfiltrados.length > 0 && showProcesosList"
-    class="tree-container">
-    <div class="tree-list">
-      <!-- Grupo de Tipo Documento -->
-      <div
-        *ngFor="let grupo of contablesfiltrados"
-        class="usuario-grupo"
-        [class.mis-procesos]="grupo.esMisProcesos"
-      >
-        <!-- Fila del Documento -->
-        <div
-          class="item-row usuario-row"
-          [class.mis-procesos-row]="grupo.esMisProcesos"
-          (click)="toggleUsuarioGrupo(grupo)"
-          [class.expanded]="grupo.expanded"
-        >
-          <!-- Botón expandir/contraer -->
-          <button class="expand-btn">
-            <i
-              class="bi"
-              [ngClass]="
-                grupo.expanded ? 'bi-chevron-down' : 'bi-chevron-right'
-              "
-            ></i>
-          </button>
-
-          <!-- Ícono y nombre del usuario -->
-          <div class="item-content usuario-content">
-            <i
-              class="bi"
-              [ngClass]="
-                grupo.esMisProcesos ? 'bi-folder-fill' : 'bi-folder-fill'
-              "
-              class="proceso-icon"
-            ></i>
-            <span class="usuario-nombre">{{ grupo.usuarioNombre }}</span>
-            @if (grupo.procesos.length > 1){
-              <span class="procesos-count">
-                {{ grupo.procesos.length }} documentos
-              </span>
-            } @else {
-              <span class="procesos-count">
-                {{ grupo.procesos.length }} documento
-              </span>
+  <div class="card border-0 shadow-sm">
+    <div class="card-body p-0">
+      @if (cargando) { <div class="text-center py-5">
+        <div class="spinner-border text-primary" role="status"><span class="visually-hidden">Cargando...</span></div>
+        <p class="text-muted mt-2 mb-0">Consultando documentos...</p>
+      </div> }
+      @else if (documentos.length === 0) { <div class="text-center py-5"><i
+          class="bi bi-folder2-open fs-1 text-muted"></i>
+        <h5 class="mt-2">No hay documentos</h5>
+        <p class="text-muted mb-0">No se encontraron documentos con los filtros seleccionados.</p>
+      </div> }
+      @else {
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Documento</th>
+              <th>Tipo</th>
+              <th>Fecha</th>
+              <th>Expediente / Cliente</th>@if (esAdministrador) { <th>Abogado responsable</th> }<th class="text-end">
+                Acciones</th>
+            </tr>
+          </thead>
+          <tbody>@for (doc of documentos; track doc.id) {
+            <tr>
+              <td>
+                <div class="fw-semibold">{{ doc.nombre }}</div><small class="text-muted">{{ doc.createdByNombre ?
+                  'Registrado por ' + doc.createdByNombre : '' }}</small>
+              </td>
+              <td><span class="badge text-bg-light border">{{ doc.tipoDocumento }}</span></td>
+              <td>{{ doc.fecha | date:'dd/MM/yyyy' }}</td>
+              <td>@if (esContrato(doc)) { <div>{{ doc.expedienteNombre || 'Sin expediente' }}</div><small
+                  class="text-muted">Cliente: {{ doc.clienteIdentificacion || 'No disponible' }}</small> } @else { <span
+                  class="text-muted">No aplica</span> }</td>@if (esAdministrador) { <td>{{ doc.abogadoNombre || 'No
+                asignado' }}</td> }<td class="text-end text-nowrap"><button type="button"
+                  class="btn btn-sm btn-outline-secondary me-1" title="Consultar" [disabled]="!doc.fileBlobId"
+                  (click)="consultar(doc)"><i class="bi bi-eye"></i><span
+                    class="visually-hidden">Consultar</span></button><button type="button"
+                  class="btn btn-sm btn-outline-primary me-1" title="Editar" (click)="editar(doc)"><i
+                    class="bi bi-pencil"></i><span class="visually-hidden">Editar</span></button><button type="button"
+                  class="btn btn-sm btn-outline-danger me-1" title="Eliminar" (click)="confirmarEliminacion(doc)"><i
+                    class="bi bi-trash"></i><span class="visually-hidden">Eliminar</span></button><button type="button"
+                  class="btn btn-sm btn-outline-secondary" title="Descargar" [disabled]="!doc.fileBlobId"
+                  (click)="descargar(doc)"><i class="bi bi-download"></i><span
+                    class="visually-hidden">Descargar</span></button></td>
+            </tr>
             }
-          </div>
-        </div>
-
-        <!-- Procesos del usuario (expandible) -->
-        <div class="procesos-del-usuario-container" *ngIf="grupo.expanded">
-          <div class="item-row proceso-row" style="background-color: #d0e6fb !important;">
-            <div class="item-content">
-              <div class="proceso-info encabezado d-flex flex">
-                <i class="bi bi-folder2-open"></i>
-                <span class="item-name encabezado-text">Expediente</span>
-              </div>
-              <div class="proceso-info encabezado">
-                <i class="bi bi-file-earmark-richtext"></i>
-                <span class=" item-name encabezado-text">Nombre</span>
-              </div>
-              <div class="proceso-info encabezado">
-                <i class="bi bi-person-bounding-box"></i>
-                <span class=" item-name encabezado-text">Id Cliente</span>
-              </div>
-              <div class="proceso-info encabezado">
-                <i class="bi bi-calendar-check"></i>
-                <span class="item-name encabezado-text">Fecha</span>
-              </div>
-              <div class="item-actions-enc">
-                <i class="bi bi-gear-wide-connected"></i>
-                <span class="item-name-acc encabezado-text">Acciones</span>
-              </div>
-            </div>
-          </div>
-          <div
-            *ngFor="let proceso of grupo.procesos"
-            class="tree-item proceso-item"
-          >
-            <!-- Fila del proceso -->
-            <div class="item-row proceso-row">
-              <!-- Ícono y nombre del proceso -->
-              <div class="item-content">
-                
-                <div class="proceso-info">
-                  <i class="bi bi-folder-fill proceso-icon"></i>
-                  <span class="item-name">{{ proceso.procesoNunc || "Documento sin proceso" }}</span>
-                </div>
-                <div class="proceso-info">
-                  <span class="item-name">{{ proceso.nombre }}</span>
-                </div>
-                <div class="proceso-info">
-                  <span class="item-name">{{
-                    proceso.clienteNumeroDocumento || "No aplica"
-                  }}</span>
-                </div>
-                <div class="proceso-info">
-                  <span class="item-name">{{ proceso.fechaSentencia }}</span>
-                </div>
-              </div>
-
-              <!-- Acciones del proceso -->
-              <div class="item-actions">
-                <button
-                  type="button"
-                  class="btn btn-md btn-outline-success"
-                  title="Descargar"
-                  (click)= downloadFile(proceso.fileBlobId)
-                >
-                  <i class="feather icon-download"></i>
-                </button>
-                <button
-                  type="button"
-                  class="btn btn-md btn-outline-danger"
-                  title="Eliminar"
-                  (click)="eliminarDocumentoContable(proceso.id)"
-                >
-                  <i class="feather icon-trash-2"></i>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
+          </tbody>
+        </table>
       </div>
+      <div class="d-flex flex-wrap align-items-center justify-content-between p-3 gap-2"><small class="text-muted">{{
+          totalItems }} documento(s) encontrados</small><ngb-pagination [collectionSize]="totalItems" [page]="page"
+          [pageSize]="pageSize" [maxSize]="5" [rotate]="true" [boundaryLinks]="true"
+          (pageChange)="cambiarPagina($event)"></ngb-pagination></div>
+      }
     </div>
   </div>
-  
-  <!-- Mensaje cuando no hay documentos contables -->
-  <app-card
-    [hidHeader]="true"
-    [options]="false"
-    *ngIf="usuarioGruposFiltrados.length <= 0"
-  >
-    <div class="empty-state text-center">
-      <div class="empty-state-content">
-        <i
-          class="bi bi-folder-x"
-          style="font-size: 48px; color: #ccc; margin-bottom: 16px"
-        ></i>
-        <h4>No Hay Documentos Contables.</h4>
-        <p class="text-muted">
-          No hay procesos documentos contables en el sistema.
-        </p>
-      </div>
-    </div>
-  </app-card>
-  <app-card
-    [hidHeader]="true"
-    [options]="false"
-    *ngIf="usuarioGruposFiltrados.length > 0 && contablesfiltrados.length === 0"
-  >
-    <div class="empty-state text-center">
-      <div class="empty-state-content">
-        <i
-          class="bi bi-folder-x"
-          style="font-size: 48px; color: #ccc; margin-bottom: 16px"
-        ></i>
-        <h4>No Se Encontraron Documentos Contables.</h4>
-        <p class="text-muted">
-          No hay documentos que coincidan con los filtros aplicados.
-        </p>
-        <button
-          type="button"
-          class="btn btn-primary mt-3"
-          (click)="limpiarFiltros()">
-          Limpiar filtros
-        </button>
-      </div>
-    </div>
-  </app-card>
-</div>
+</section>

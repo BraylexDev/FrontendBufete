@@ -1,8 +1,9 @@
 import { Injectable } from '@angular/core';
 import { environment } from '../../../../environments/environment';
 import { HttpClient } from '@angular/common/http';
-import { CreateSentenciaRequest, SentenciaResponse } from '../../models/sentencia.model';
+import { CreateSentenciaRequest, SentenciaResponse, DocumentoGestionFiltro, DocumentoGestionPage, DocumentoGestionResponse } from '../../models/sentencia.model';
 import { map, Observable } from 'rxjs';
+import { HttpParams } from '@angular/common/http';
 import { ApiResponse, DownloadUrlDTO } from '../../models/node2.model';
 
 @Injectable({
@@ -73,7 +74,27 @@ export class SentenciaService {
       });
     }
 
-    eliminarFile(id: number, tipoSentencia: string): any{
+    listarGestionDocumental(filtro: DocumentoGestionFiltro): Observable<ApiResponse<DocumentoGestionPage>> {
+    let params = new HttpParams();
+    Object.entries(filtro).forEach(([key, value]) => {
+      if (value !== undefined && value !== null && value !== '') params = params.set(key, String(value));
+    });
+    return this.http.get<ApiResponse<DocumentoGestionPage>>(`${this.baseUrl}/gestion`, { params });
+  }
+
+  obtenerDocumentoGestion(id: number): Observable<ApiResponse<DocumentoGestionResponse>> {
+    return this.http.get<ApiResponse<DocumentoGestionResponse>>(`${this.baseUrl}/gestion/${id}`);
+  }
+
+  actualizarDocumentoGestion(id: number, request: { nombre: string; fecha: string; expedienteId?: number | null }): Observable<ApiResponse<DocumentoGestionResponse>> {
+    return this.http.put<ApiResponse<DocumentoGestionResponse>>(`${this.baseUrl}/gestion/${id}`, request);
+  }
+
+  eliminarDocumentoGestion(id: number): Observable<ApiResponse<void>> {
+    return this.http.delete<ApiResponse<void>>(`${this.baseUrl}/gestion/${id}`);
+  }
+
+  eliminarFile(id: number, tipoSentencia: string): any{
       return this.http.delete<any>(`${this.baseUrl}/${tipoSentencia}/${id}`);
     }
 }

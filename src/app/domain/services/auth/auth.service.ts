@@ -5,6 +5,7 @@ import { catchError, Observable, tap, throwError } from 'rxjs';
 import { JwtAuthResponse, LoginRequest, User } from '../../models/auth/auth.model';
 import { environment } from '../../../../environments/environment';
 import { ApiResponse } from '../../models/apiResponse/api-response.model';
+import { ProcesoStateService } from '../proceso/proceso-state.service';
 
 @Injectable({
   providedIn: 'root'
@@ -20,7 +21,8 @@ export class AuthService {
   currentUser = computed(() => this.currentUserSignal());
   isAuthenticated = computed(() => this.isAuthenticatedSignal());
 
-  constructor(private http: HttpClient, private router: Router) {}
+  constructor(private http: HttpClient, private router: Router, 
+      private procesoStateService: ProcesoStateService) {}
 
   /** Iniciar sesión */
   login(credentials: LoginRequest): Observable<ApiResponse<JwtAuthResponse>> {
@@ -48,6 +50,8 @@ export class AuthService {
     this.currentUserSignal.set(null);
     this.isAuthenticatedSignal.set(false);
     this.router.navigate(['/login']);
+    this.procesoStateService.limpiarEstado();
+    
   }
 
   getToken(): string | null {

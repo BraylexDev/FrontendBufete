@@ -51,34 +51,93 @@
         blockClass="table-border-style">
         
         <div class="table-responsive table-outer">
-            <table class="table table-styling" *ngIf="users.length > 0;" style="text-align: center; cursor: default;">
-                <thead>
-                    <tr class="table-primary">
+            <table class="table table-styling" *ngIf="users.length > 0;" style="text-align: left; cursor: default;">
+                <thead class="table-primary">
+                    <tr>
                         <th>Nombre</th>
-                        <th>Apellido</th>
                         <th>Correo</th>
                         <th>Rol</th>
+                        <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
                 </thead>
                 <tbody class="table align-middle">
                     <tr *ngFor="let p of users; let i = index">
-                        <td>{{p.nombre}}</td>
-                        <td>{{p.apellido}}</td>
+                        <td>{{p.nombre}} {{p.apellido}}</td>
                         <td>{{p.email}}</td>
                         <td>{{obtenerRol(p.rolId)}}</td>
                         <td>
-                            <div class="btn-group" role="group" aria-label="Basic outlined example">
-                                <button type="button" class="btn btn-md btn-outline-primary" title="Editar"
-                                    (click)="nav(p.id)" [disabled]="obtenerRol(p.rolId) === 'ADMIN'">
+                            <span class="badge" [class.bg-success]="p.activo" [class.bg-secondary]="!p.activo">
+                                {{p.activo ? 'Activo' : 'Inactivo'}}
+                            </span>
+                        </td>
+                        <!-- <td>
+                            <div class="btn-group" role="group" aria-label="Acciones de usuario">
+                                <button type="button" class="btn btn-sm btn-outline-primary" title="Editar"
+                                    (click)="nav(p.id)" [disabled]="!p.activo || obtenerRol(p.rolId) === 'ADMIN' || procesandoId === p.id">
                                     <i class="feather icon-edit-2"></i>
                                 </button>
-                                <button type="button" class="btn btn-md btn-outline-danger" title="Eliminar"
-                                    (click)="asignarUserToEdit(p.id)" [disabled]="obtenerRol(p.rolId) === 'ADMIN'"
-                                    data-bs-toggle="modal" data-bs-target="#exampleModal">
+                                <button type="button" class="btn btn-sm" [class.btn-outline-warning]="p.activo"
+                                    [class.btn-outline-success]="!p.activo" [title]="p.activo ? 'Desactivar' : 'Activar'"
+                                    (click)="cambiarEstado(p)" [disabled]="obtenerRol(p.rolId) === 'ADMIN' || procesandoId === p.id">
+                                    <i class="feather" [class.icon-user-x]="p.activo" [class.icon-user-check]="!p.activo"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm btn-outline-danger" title="Eliminar físicamente"
+                                    (click)="eliminarFisicamente(p)" [disabled]="obtenerRol(p.rolId) === 'ADMIN' || p.activo || procesandoId === p.id">
                                     <i class="feather icon-trash-2"></i>
                                 </button>
                             </div>
+                        </td> -->
+                        <!-- Acciones -->
+                         <td>
+                            <button
+                                type="button"
+                                class="btn btn-light btn-sm menu-button"
+                                (click)="toggleMenu(p.id, $event)"
+                                [disabled]="obtenerRol(p.rolId) === 'ADMIN' || procesandoId === p.id"
+                                title="Más acciones">
+                                <i class="feather icon-more-vertical"></i>
+                            </button>
+
+                            @if (activeMenu === p.id) {
+                                <div
+                                    class="dropdown-actions"
+                                    [style.top.px]="menuPosition.top"
+                                    [style.left.px]="menuPosition.left">
+
+                                    <button
+                                        type="button"
+                                        class="dropdown-item text-edit"
+                                        (click)="nav(p.id); closeMenu()"
+                                        [disabled]="!p.activo || obtenerRol(p.rolId) === 'ADMIN' || procesandoId === p.id">
+                                        <i class="feather icon-edit-2"></i>
+                                        Editar
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="dropdown-item"
+                                        [class.text-state-active]="p.activo"
+                                        [class.text-state-inactive]="!p.activo"
+                                        (click)="cambiarEstado(p); closeMenu()">
+                                        <i class="feather"
+                                            [class.icon-user-x]="p.activo"
+                                            [class.icon-user-check]="!p.activo">
+                                        </i>
+                                        {{p.activo ? 'Desactivar' : 'Activar'}}
+                                    </button>
+
+                                    <button
+                                        type="button"
+                                        class="dropdown-item text-delete"
+                                        (click)="eliminarFisicamente(p); closeMenu()"
+                                        [disabled]="obtenerRol(p.rolId) === 'ADMIN' || p.activo || procesandoId === p.id">
+                                        <i class="feather icon-trash-2"></i>
+                                        Eliminar
+                                    </button>
+
+                                </div>
+                            }
                         </td>
                     </tr>
                 </tbody>
@@ -87,22 +146,151 @@
     </app-card>
 </div>
 
-<!-- Modal -->
-<div class="modal fade" id="exampleModal" tabindex="-1" aria-labelledby="exampleModalLabel">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h1 class="modal-title fs-5" id="exampleModalLabel">Confirmar Eliminación</h1>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+<div class="user-management-backdrop" *ngIf="gestionModalAbierto">
+    <section class="user-management-modal" role="dialog" aria-modal="true"
+        [attr.aria-label]="tipoGestion === 'eliminar' ? 'Eliminar usuario' : 'Desactivar usuario'">
+        <div class="d-flex justify-content-between align-items-start mb-3">
+            <div>
+                <h4 class="mb-1">{{tipoGestion === 'eliminar' ? 'Eliminar de usuario' : 'Desactivar de usuario'}}</h4>
+                <p class="text-muted mb-0" *ngIf="usuarioGestionado">
+                    {{usuarioGestionado.nombre}} {{usuarioGestionado.apellido}} · {{usuarioGestionado.email}}
+                </p>
             </div>
-            <div class="modal-body">
-                Estas seguro de eliminar este usuario?
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
-                <button type="button" (click)="eliminar()" class="btn btn-primary"
-                    data-bs-dismiss="modal">Confirmar</button>
-            </div>
+            <button type="button" class="btn-close" aria-label="Cerrar" (click)="cancelarGestion()"></button>
         </div>
-    </div>
+
+        <div *ngIf="cargandoDependencias" class="py-4 text-center">
+            <div class="spinner-border spinner-border-sm" role="status"></div>
+            <span class="ms-2">Consultando registros del usuario...</span>
+        </div>
+
+        <ng-container *ngIf="!cargandoDependencias">
+            <div *ngIf="dependencias.length === 0" class="alert alert-info">
+                No se encontraron registros relacionados con el usuario.
+            </div>
+            <div *ngIf="dependencias.length > 0" class="mb-3">
+                <p class="mb-2">Se encontraron los siguientes registros asociados a este usuario:</p>
+                <div class="table-responsive dependency-table">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Módulo</th><th>Responsabilidad</th><th>Registros</th>
+                                <!-- <th>Alcance</th><th>Reasignable</th> -->
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr *ngFor="let dependencia of dependencias">
+                                @if(dependencia.entidad === 'proceso' || dependencia.entidad === 'plantilla' || 
+                                    dependencia.entidad === 'sentencia' || dependencia.entidad === 'evento')
+                                {
+                                    <td>{{dependencia.entidad}}</td>
+                                    <td>{{dependencia.tipoRelacion}}</td>
+                                    <td >{{dependencia.cantidad}}</td>
+                                    <!-- <td>{{dependencia.indirecta ? 'Derivada' : 'Directa'}}</td>
+                                    <td>{{dependencia.reasignable ? 'Sí' : 'No'}}</td> -->
+                                }
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="border rounded p-3 mb-3" *ngIf="hayReasignables">
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" id="reasignarRelaciones"
+                        [checked]="reasignar" (change)="reasignar = $any($event.target).checked; usuarioDestinoId = null">
+                    <label class="form-check-label fw-semibold" for="reasignarRelaciones">
+                        Reasignar responsables y creador de los registros
+                    </label>
+                </div>
+                <div class="mt-3" *ngIf="reasignar">
+                    <label for="usuarioDestino" class="form-label">Usuario destino</label>
+                    <select id="usuarioDestino" class="form-select" [value]="usuarioDestinoId ?? ''"
+                        (change)="usuarioDestinoId = $any($event.target).value ? +$any($event.target).value : null">
+                        <option value="">Seleccione un usuario activo</option>
+                        <option *ngFor="let destino of usuariosDestino" [value]="destino.id">
+                            {{destino.nombre}} {{destino.apellido}} · {{destino.email}}
+                        </option>
+                    </select>
+                    <small class="text-muted d-block mt-2">
+                        Las relaciones de autoría y responsabilidad se trasladarán al usuario seleccionado.
+                        El usuario destino debe tener rol ABOGADO.
+                    </small>
+                </div>
+            </div>
+
+            <!-- <p class="small text-muted" *ngIf="tieneDependenciasIndirectas">
+                Las dependencias derivadas se conservan si reasigna las relaciones principales; si no reasigna, se desactivan o eliminan según el mecanismo disponible en cada entidad.
+            </p> -->
+
+            <div class="alert" [class.alert-warning]="tipoGestion === 'desactivar'" [class.alert-danger]="tipoGestion === 'eliminar'" *ngIf="dependencias.length > 0">
+                <ng-container *ngIf="tipoGestion === 'desactivar'">
+                    Si no reasigna, se desactivarán los registros relacionados.
+                    La cuenta podrá reactivarse posteriormente.
+                </ng-container>
+                <ng-container *ngIf="tipoGestion === 'eliminar'">
+                    Si no reasigna, se eliminarán los registros relacionados.
+                    Esta operación es irreversible. Los registros de auditoría se conservarán.
+                </ng-container>
+            </div>
+        </ng-container>
+
+        <div class="d-flex justify-content-end gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary" (click)="cancelarGestion()" [disabled]="procesandoId !== null">Cancelar</button>
+            <button type="button" class="btn" [class.btn-danger]="tipoGestion === 'eliminar'"
+                [class.btn-primary]="tipoGestion === 'desactivar'" (click)="confirmarEliminacion()"
+                [disabled]="cargandoDependencias || procesandoId !== null || (reasignar && !usuarioDestinoId)">
+                {{tipoGestion === 'eliminar' ? 'Continuar eliminación' : 'Confirmar desactivación'}}
+            </button>
+        </div>
+    </section>
 </div>
+
+<div
+  class="modal fade confirmarAccion"
+  id="deleteModal"
+  tabindex="-1"
+  aria-labelledby="deleteModalLabel"
+>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="deleteModalLabel">
+          <i class="feather icon-alert-triangle"></i> Confirmar Eliminación
+        </h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+
+      @if(this.tipoGestion === 'eliminar')
+      {
+        <div class="modal-body">
+            ¿Desea proceder con la eliminación?. Esta operación no se puede deshacer.
+        </div>
+      } @else {
+        <div class="modal-body">
+            ¿Desea proceder con la desactivación?.
+        </div>
+      }
+      
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          (click)="confirmarGestion()"
+          class="btn btn-primary"
+          data-bs-dismiss="modal"
+        >
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+

@@ -140,11 +140,11 @@ export class EditUserComponent implements OnInit, OnDestroy {
           );
           this.limpiarUsuarioEnEdicion();
         },
-        error: () => {
-          this.triggerAlert(
-            'No fue posible actualizar los datos del usuario.',
-            'danger'
-          );
+        error: (err) => {
+          const mensaje = err?.error?.errors?.[0]
+            ?? err?.error?.message
+            ?? 'No fue posible actualizar los datos del usuario.';
+          this.triggerAlert(mensaje, 'danger');
         }
       });
   }

@@ -13,7 +13,7 @@ export interface Usuario {
     createdAt?: string;
     updatedAt?: string;
     lastLogin?: string;
-    contrasena: string;
+    contrasena?: string;
 }
 
 export interface EditUsuario {
@@ -61,4 +61,18 @@ export interface UsuarioFilter {
     apellido?: string;
     email?: string;
     activo?: boolean;
+}
+
+export interface UsuarioDependenciaDTO {
+    entidad: string;
+    campo: string;
+    cantidad: number;
+    reasignable: boolean;
+    tipoRelacion: string;
+    indirecta: boolean;
+}
+
+export interface GestionRelacionUsuarioRequest {
+    reasignar: boolean;
+    usuarioDestinoId?: number | null;
 }

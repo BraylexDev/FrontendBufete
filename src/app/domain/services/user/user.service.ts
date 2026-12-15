@@ -5,7 +5,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { BehaviorSubject, combineLatest, map, Observable } from 'rxjs';
 import { Role } from '../../models/role.model';
 import { ApiResponse, PageResponse } from '../../models/apiResponse/api-response.model';
-import { ChangePasswordRequest, CreateUsuarioRequest, EditUsuario, UpdateUsuarioRequest, Usuario, UsuarioFilter } from '../../models/usuario.model';
+import { ChangePasswordRequest, CreateUsuarioRequest, EditUsuario, GestionRelacionUsuarioRequest, UpdateUsuarioRequest, Usuario, UsuarioDependenciaDTO, UsuarioFilter } from '../../models/usuario.model';
 
 @Injectable({ providedIn: 'root' })
 export class UserService {
@@ -54,7 +54,7 @@ export class UserService {
    * Obtiene un usuario por su ID
    */
   getUsuarioById(id: number): Observable<ApiResponse<EditUsuario>> {
-    return this.http.get<ApiResponse<Usuario>>(`${this.apiUrl}/${id}`);
+    return this.http.get<ApiResponse<EditUsuario>>(`${this.apiUrl}/${id}`);
   }
 
   /**
@@ -71,11 +71,24 @@ export class UserService {
     return this.http.put<ApiResponse<Usuario>>(`${this.apiUrl}/${id}`, request);
   }
 
-  /**
-   * Desactiva un usuario del sistema
-   */
-  deleteUsuario(id: number): Observable<ApiResponse<void>> {
-    return this.http.delete<ApiResponse<void>>(`${this.apiUrl}/${id}`);
+  /** Consulta las relaciones reales del usuario antes de gestionar su cuenta. */
+  getDependenciasUsuario(id: number): Observable<ApiResponse<UsuarioDependenciaDTO[]>> {
+    return this.http.get<ApiResponse<UsuarioDependenciaDTO[]>>(`${this.apiUrl}/${id}/dependencias`);
+  }
+
+  /** Desactiva el usuario y reasigna o desactiva sus registros relacionados. */
+  desactivarUsuario(id: number, request: GestionRelacionUsuarioRequest): Observable<ApiResponse<void>> {
+    return this.http.patch<ApiResponse<void>>(`${this.apiUrl}/${id}/desactivar`, request);
+  }
+
+  /** Reactiva una cuenta previamente desactivada. */
+  activarUsuario(id: number): Observable<ApiResponse<void>> {
+    return this.http.patch<ApiResponse<void>>(`${this.apiUrl}/${id}/activar`, {});
+  }
+
+  /** Elimina físicamente el usuario, reasignando o eliminando sus datos relacionados. */
+  deleteUsuario(id: number, request: GestionRelacionUsuarioRequest): Observable<ApiResponse<void>> {
+    return this.http.post<ApiResponse<void>>(`${this.apiUrl}/${id}/hard-delete`, request);
   }
 
   /**
