@@ -252,48 +252,6 @@ export class GestionProcesoNuevaComponent implements OnDestroy {
     // Las suscripciones se gestionan con takeUntilDestroyed para evitar fugas de memoria.
   }
 
-  /* ngOnInit(): void {
-    this.esAdministrador =
-      this.permissionService.canViewAllSystemProcesses();
-
-    const estado = this.procesoState.snapshot;
-
-    this.jurisdiccionSeleccionada = estado.jurisdiccion;
-    this.asuntoSeleccionado = estado.tipoAsunto;
-
-    this.buscadorForm.patchValue({
-      jurisdiccion: estado.jurisdiccion,
-      asunto: estado.tipoAsunto
-    });
-
-    if (estado.procesos.length > 0) {
-      this.procesosext = estado.procesos;
-      this.cargando = false;
-      this.aplicarFiltrosProcesos();
-    } else {
-      this.cargarProcesos();
-    }
-
-    this.buscadorForm.get('jurisdiccion')?.valueChanges.subscribe(valor => {
-      this.jurisdiccionSeleccionada = valor ?? '';
-    });
-
-    this.buscadorForm.get('asunto')?.valueChanges.subscribe(valor => {
-      this.asuntoSeleccionado = valor ?? '';
-    });
-
-    this.RegistrarActuacionForm.get('tipoProcedimiento')
-      ?.valueChanges.subscribe(valor => {
-        this.seleccionarProcesosProcedimiento(Number(valor));
-      });
-
-    this.cargarBienesJuridicos();
-    this.cargarDelitos();
-    this.cargarPocesosProcedimiento();
-    this.cargarTerminosActuacion(13);
-    this.inicializarBuscadorAsincrono();
-  } */
-
   ngOnInit(): void {
 
     this.esAdministrador =
